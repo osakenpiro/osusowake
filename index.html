@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>おすそわけ / OSUSOWAKE — 二値をやめる、三つのこと。</title>
+<meta name="description" content="Boolean→Float 三部作。選ぶ(あわい)・つくる(なおしかた)・読む(あんばい)——0か1かをやめて、あいだを拾った三つの実験を、ひとつのページから。シェア画像も作れる。">
+<meta property="og:title" content="おすそわけ / OSUSOWAKE — 二値をやめる、三つのこと。">
+<meta property="og:description" content="Boolean→Float 三部作。あわい・なおしかた・あんばいを、おすそわけ。">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0f'/%3E%3Ccircle cx='9' cy='16' r='3.5' fill='%238689b8'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%239d87b8'/%3E%3Ccircle cx='23' cy='16' r='3.5' fill='%237da58f'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --void:#0a0a0f; --void-deep:#06060a; --surface:#15141a; --surface-hi:#1c1a23;
+    --gold:#d4a853; --gold-soft:rgba(212,168,83,.12); --gold-glow:rgba(212,168,83,.22); --gold-edge:rgba(212,168,83,.45);
+    --copper:#c08a6a; --copper-soft:rgba(192,138,106,.14); --copper-edge:rgba(192,138,106,.4); /* P柱=銅 */
+    --pG:#8689b8; --pR:#9d87b8; --pB:#7da58f;
+    --fg1:#e8e0d0; --fg2:#b8b0a0; --fg3:#807868; --dim:#5a5448;
+    --border:rgba(200,184,160,.07); --border-hi:rgba(212,168,83,.22);
+    --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic Medium","Yu Gothic",system-ui,sans-serif;
+    --mono:"SFMono-Regular",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(120% 80% at 50% 0%,#120f0e 0%,var(--void) 45%,var(--void-deep) 100%);
+    color:var(--fg1); font-family:var(--sans); line-height:1.85; letter-spacing:.02em; -webkit-font-smoothing:antialiased; min-height:100vh}
+  canvas#sky{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+  .wrap{position:relative; z-index:1; max-width:760px; margin:0 auto; padding:clamp(24px,5vw,60px) clamp(16px,4vw,28px) 100px}
+
+  header{text-align:center; padding:clamp(16px,5vw,48px) 0 30px}
+  .kicker{font-family:var(--mono); font-size:12px; letter-spacing:.36em; color:var(--copper); margin-bottom:14px}
+  .axisdots{display:flex; gap:10px; justify-content:center; align-items:center; margin-bottom:18px}
+  .axisdots i{width:10px;height:10px;border-radius:50%;display:block}
+  .axisdots .ln{width:60px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--pG),var(--pB))}
+  h1{font-size:clamp(28px,6.5vw,52px); font-weight:600; letter-spacing:.08em; margin:.1em 0 .25em; text-shadow:0 0 28px var(--gold-glow)}
+  .romaji{font-family:var(--mono); color:var(--gold); letter-spacing:.4em; font-size:12px; margin-bottom:6px}
+  .thesis{color:var(--fg2); font-size:clamp(15px,2.5vw,17px); max-width:30em; margin:16px auto 0}
+  .thesis b{color:var(--gold)}
+
+  .cards{display:grid; gap:16px; margin:34px 0 10px}
+  .card{display:block; text-decoration:none; color:inherit; background:linear-gradient(180deg,var(--surface),var(--surface-hi));
+    border:1px solid var(--border); border-radius:16px; padding:22px 24px; transition:all .2s; position:relative; overflow:hidden}
+  .card:hover{border-color:var(--gold-edge); box-shadow:0 14px 40px rgba(0,0,0,.4), 0 0 0 1px var(--gold-soft); transform:translateY(-2px)}
+  .card .tagrow{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-family:var(--mono); font-size:11px; letter-spacing:.16em}
+  .card .dot{width:9px;height:9px;border-radius:50%}
+  .card .pill{color:var(--fg3)}
+  .card h3{margin:0; font-size:22px; font-weight:600; letter-spacing:.05em}
+  .card h3 small{font-family:var(--mono); font-size:12px; color:var(--fg3); font-weight:400; margin-left:.5em; letter-spacing:.1em}
+  .card p{margin:.5em 0 .2em; color:var(--fg2); font-size:14.5px}
+  .card .go{font-family:var(--mono); font-size:12px; color:var(--gold); margin-top:8px; display:inline-block}
+  .card.g{border-left:3px solid var(--pG)} .card.r{border-left:3px solid var(--pR)} .card.b{border-left:3px solid var(--pB)}
+
+  .share{margin:36px 0 0; padding:24px; border:1px solid var(--copper-edge); border-radius:16px; background:var(--copper-soft); text-align:center}
+  .share h2{margin:0 0 6px; font-size:18px; letter-spacing:.08em}
+  .share p{margin:0 0 16px; color:var(--fg2); font-size:14px}
+  .btn{display:inline-block; font-family:var(--sans); font-size:15px; letter-spacing:.1em; color:var(--gold); background:transparent;
+    border:1px solid var(--gold-edge); border-radius:12px; padding:12px 26px; cursor:pointer; transition:all .2s}
+  .btn:hover{background:var(--gold-soft); box-shadow:0 0 22px var(--gold-soft)}
+  .btn:active{transform:translateY(1px)}
+  #preview{margin:18px auto 0; max-width:340px; width:100%; border-radius:12px; border:1px solid var(--border); display:none}
+
+  footer{margin-top:46px; border-top:1px solid var(--border); padding-top:26px; text-align:center; color:var(--fg3); font-size:13px}
+  footer .links{display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; margin:14px 0}
+  footer a{color:var(--fg2); text-decoration:none; border-bottom:1px solid var(--border)}
+  footer a:hover{color:var(--gold)}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrap">
+  <header>
+    <div class="kicker">P O S T B O Y &nbsp;·&nbsp; お す そ わ け</div>
+    <div class="axisdots"><i style="background:var(--pG)"></i><span class="ln"></span><i style="background:var(--pR)"></i><span class="ln"></span><i style="background:var(--pB)"></i></div>
+    <div class="romaji">O S U S O W A K E</div>
+    <h1>二値をやめる、三つのこと。</h1>
+    <div class="thesis"><b>選ぶ・つくる・読む。</b>ばらばらの動詞を、ひとつの「0か1かをやめる」で貫いた、<b>Boolean→Float 三部作</b>。あいだを拾う三つの実験を、おすそわけします。</div>
+  </header>
+
+  <div class="cards">
+    <a class="card g" href="https://osakenpiro.github.io/awai/">
+      <div class="tagrow"><span class="dot" style="background:var(--pG)"></span><span class="pill">G · GAME · 選ぶ</span></div>
+      <h3>あわい<small>/ AWAI</small></h3>
+      <p>全選択がボタンでなくスライダーのゲーム。0でも1でもない場所に、ひと晩、立っていられるか。七つの情景、生成エンディング。</p>
+      <span class="go">▶ あそぶ →</span>
+    </a>
+    <a class="card r" href="https://osakenpiro.github.io/naoshikata/">
+      <div class="tagrow"><span class="dot" style="background:var(--pR)"></span><span class="pill">R · RE:DESIGN · つくる</span></div>
+      <h3>なおしかた<small>/ NAOSHIKATA</small></h3>
+      <p>ありふれた二値UI（ボタン・合否・完了）を、片っ端から Float に直す型録。前と後を、その場で触って比べる6つの型。</p>
+      <span class="go">▶ ひらく →</span>
+    </a>
+    <a class="card b" href="https://osakenpiro.github.io/anbai/">
+      <div class="tagrow"><span class="dot" style="background:var(--pB)"></span><span class="pill">B · BOOKBUG · 読む</span></div>
+      <h3>あんばい<small>/ ANBAI</small></h3>
+      <p>読む濃さをFloatにした読み物。つまみを回すと記事が連続して濃くなる。tl;drでも全文でもなく、あなたのあんばいで。</p>
+      <span class="go">▶ よむ →</span>
+    </a>
+  </div>
+
+  <div class="share">
+    <h2>おすそわけする</h2>
+    <p>この三部作を、一枚の画像にして持ち帰る・人に渡す。</p>
+    <button class="btn" id="mk">シェア画像をつくる</button>
+    <img id="preview" alt="おすそわけカードのプレビュー">
+  </div>
+
+  <footer>
+    <div>「広めた／広めない」も、本当はその間にある。<br>気に入ったぶんだけ、おすそわけ。</div>
+    <div class="links">
+      <a href="https://osakenpiro.github.io/">玄関</a>
+      <a href="https://osakenpiro.github.io/awai/">あわい</a>
+      <a href="https://osakenpiro.github.io/naoshikata/">なおしかた</a>
+      <a href="https://osakenpiro.github.io/anbai/">あんばい</a>
+    </div>
+    <div style="color:var(--dim);font-size:11.5px;letter-spacing:.1em">おすそわけ / OSUSOWAKE · Postboy · #全人類UX改善計画 · Visionium</div>
+  </footer>
+</div>
+<script>
+"use strict";
+/* おすそわけ / OSUSOWAKE — Boolean→Float三部作の届け先LP + canvasシェアカード生成 */
+const lerpC=(c1,c2,t)=>c1.map((v,i)=>Math.round(v+(c2[i]-v)*t));
+const rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+function roundRect(x,X,Y,w,h,r){r=Math.min(r,w/2,h/2);x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+
+function makeCard(){
+  const W=1080,H=1080, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const x=cv.getContext("2d");
+  let g=x.createRadialGradient(W/2,H*0.3,30,W/2,H*0.6,W); g.addColorStop(0,"#14110f"); g.addColorStop(.5,"#0a0a0f"); g.addColorStop(1,"#06060a");
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  let gl=x.createRadialGradient(W/2,H*0.26,8,W/2,H*0.26,360); gl.addColorStop(0,"rgba(212,168,83,.30)"); gl.addColorStop(1,"rgba(212,168,83,0)");
+  x.fillStyle=gl; x.beginPath(); x.arc(W/2,H*0.26,360,0,7); x.fill();
+  for(let i=0;i<130;i++){const sx=(i*89+(i%6)*17)%W, sy=(i*167+i*i*13)%H; x.globalAlpha=.04+(i%5)*.03; x.fillStyle=(i%15===0)?"#c08a6a":"#cfd6e6"; x.fillRect(sx,sy,(i%4?1:2),(i%4?1:2));}
+  x.globalAlpha=1; x.textAlign="center";
+  x.fillStyle="#c08a6a"; x.font='500 30px monospace'; x.fillText("B O O L E A N  →  F L O A T", W/2, H*0.155);
+  x.fillStyle="#e8e0d0"; x.font='600 84px "Hiragino Sans","Yu Gothic",sans-serif';
+  x.fillText("二値をやめる、", W/2, H*0.30);
+  x.fillText("三つのこと。", W/2, H*0.30+98);
+  // 3 dots axis
+  const cy=H*0.50, cols=["#8689b8","#9d87b8","#7da58f"], xs=[W/2-150,W/2,W/2+150];
+  x.strokeStyle="rgba(160,160,180,.4)"; x.lineWidth=3; x.beginPath(); x.moveTo(xs[0],cy); x.lineTo(xs[2],cy); x.stroke();
+  xs.forEach((px,i)=>{x.fillStyle=cols[i]; x.beginPath(); x.arc(px,cy,16,0,7); x.fill();});
+  // 3 names
+  const names=[["あわい","選ぶ"],["なおしかた","つくる"],["あんばい","読む"]];
+  x.font='600 46px "Hiragino Sans","Yu Gothic",sans-serif';
+  names.forEach((n,i)=>{const yy=H*0.62+i*82;
+    x.fillStyle=cols[i]; x.beginPath(); x.arc(W/2-260,yy-14,11,0,7); x.fill();
+    x.textAlign="left"; x.fillStyle="#e8e0d0"; x.fillText(n[0], W/2-230, yy);
+    x.textAlign="left"; x.fillStyle="#807868"; x.font='400 30px "Hiragino Sans",sans-serif'; x.fillText("— "+n[1], W/2+90, yy);
+    x.font='600 46px "Hiragino Sans","Yu Gothic",sans-serif';
+  });
+  x.textAlign="center"; x.fillStyle="#d4a853"; x.font='400 34px "Hiragino Sans","Yu Gothic",sans-serif';
+  x.fillText("0か1かをやめて、あいだを拾う。", W/2, H*0.895);
+  x.fillStyle="#807868"; x.font='400 28px monospace'; x.fillText("osakenpiro.github.io/osusowake", W/2, H*0.95);
+  return cv;
+}
+document.getElementById("mk").onclick=()=>{
+  try{
+    const cv=makeCard();
+    const img=document.getElementById("preview"); img.src=cv.toDataURL("image/png"); img.style.display="block";
+    cv.toBlob(b=>{ if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b);
+      a.download="osusowake-boolean-float.png"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500); });
+  }catch(e){}
+};
+
+(function(){const c=document.getElementById("sky"),x=c.getContext("2d");
+  const rd=matchMedia("(prefers-reduced-motion: reduce)").matches; let W,H,st;
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight;const n=Math.min(70,(W*H/22000)|0);
+    st=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1+.2,a:Math.random(),s:Math.random()*.015+.003,g:Math.random()<.08}));}
+  function dr(){x.clearRect(0,0,W,H);for(const s of st){if(!rd){s.a+=s.s;if(s.a>1||s.a<.1)s.s*=-1;}x.globalAlpha=.12+s.a*.5;x.fillStyle=s.g?"#c08a6a":"#cfd6e6";x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill();}x.globalAlpha=1;if(!rd)requestAnimationFrame(dr);}
+  addEventListener("resize",rs);rs();dr();})();
+</script>
+</body>
+</html>
